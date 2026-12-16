@@ -32,133 +32,76 @@ const [weekLabel, setWeekLabel] = useState("");
   const [consultationType, setConsultationType] = useState("");
 const [country, setCountry] = useState("");
 
-  const allSlots = [
-    {
-      start: "15:00",
-      end: "15:45",
-      label: "15:00 - 15:45",
-    },
-    {
-      start: "15:45",
-      end: "16:30",
-      label: "15:45 - 16:30",
-    },
-    {
-      start: "16:30",
-      end: "17:15",
-      label: "16:30 - 17:15",
-    },
-    {
-      start: "17:15",
-      end: "18:00",
-      label: "17:15 - 18:00",
-    },
-  ];
+ 
+const allSlots = [
+  { start: "15:00", end: "15:30", label: "15:00 - 15:30" },
+  { start: "15:30", end: "16:00", label: "15:30 - 16:00" },
+  { start: "16:00", end: "16:30", label: "16:00 - 16:30" },
+  { start: "16:30", end: "17:00", label: "16:30 - 17:00" },
+  { start: "17:00", end: "17:30", label: "17:00 - 17:30" },
+  { start: "17:30", end: "18:00", label: "17:30 - 18:00" },
+];
+
 
  useEffect(() => {
   generateDays();
 }, [weekOffset]);
 
-  function generateDays() {
+
+
+function generateDays() {
   const result: any[] = [];
 
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-  // Move to the first Monday after today
   const start = new Date(today);
+  start.setDate(start.getDate() + weekOffset * 7);
 
-  start.setDate(
-    start.getDate() +
-      (weekOffset * 7)
-  );
-
-  // Find next Monday
+  // Find the next Monday, including today if Monday.
   while (start.getDay() !== 1) {
-    start.setDate(
-      start.getDate() + 1
-    );
+    start.setDate(start.getDate() + 1);
   }
 
+  const thursday = new Date(start);
+  thursday.setDate(thursday.getDate() + 3);
 
-  const startDate = new Date(start);
+  function formatDate(date: Date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
 
+    return `${year}-${month}-${day}`;
+  }
 
-  const endDate = new Date(start);
-
-  endDate.setDate(
-    endDate.getDate() + 3
-  );
-
+  [start, thursday].forEach((date) => {
+    result.push({
+      date: formatDate(date),
+      label: date.toLocaleDateString("en-US", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      }),
+    });
+  });
 
   setWeekLabel(
-    `${startDate.toLocaleDateString(
-      "en-US",
-      {
-        month: "short",
-        day: "numeric",
-      }
-    )} - ${endDate.toLocaleDateString(
-      "en-US",
-      {
-        month: "short",
-        day: "numeric",
-      }
-    )}`
+    `${start.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    })} - ${thursday.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    })}`
   );
 
-
-  for (let i = 0; i < 4; i++) {
-
-    const date = new Date(start);
-
-    date.setDate(
-      start.getDate() + i
-    );
-
-
-    const year =
-      date.getFullYear();
-
-
-    const month =
-      String(
-        date.getMonth() + 1
-      ).padStart(2, "0");
-
-
-    const dayNumber =
-      String(
-        date.getDate()
-      ).padStart(2, "0");
-
-
-    result.push({
-
-      date:
-        `${year}-${month}-${dayNumber}`,
-
-
-      label:
-        date.toLocaleDateString(
-          "en-US",
-          {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-          }
-        ),
-
-    });
-  }
-
-
   setDays(result);
-
-  // clear selected day when changing weeks
   setSelectedDay(null);
   setSelectedSlot(null);
   setSlots([]);
 }
+
+
 
   async function chooseDay(day: any) {
     setSelectedDay(day);
@@ -181,13 +124,16 @@ const [country, setCountry] = useState("");
         "Cancelled"
       );
 
-    if (error) {
-      console.error(error);
+   
+if (error) {
+  console.error(error);
 
-      setSlots(allSlots);
+  setSlots([]);
+  setMessage("Could not load available appointments. Please try again.");
 
-      return;
-    }
+  return;
+}
+
 
     const booked =
       data?.map(
